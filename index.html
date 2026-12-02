@@ -7300,6 +7300,8 @@ document.addEventListener('keydown',function(e){
 .camp-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:10.5px}
 .camp-links a{color:var(--ice3);font-weight:600}
 .camp-popup{width:min(300px,calc(100vw - 64px));max-height:58vh;overflow-y:auto;padding-right:2px}
+.camp-photo{display:block;width:100%;height:150px;object-fit:cover;border-radius:9px;margin-top:7px;background:rgba(255,255,255,.05)}
+.camp-photo-cap{font-size:9.5px;color:var(--text4);font-family:'DM Mono',monospace;margin-top:3px}
 @media (max-width:640px){#camp-panel{right:8px;left:8px;width:auto;bottom:8px}}
 </style>
 <script>
@@ -7319,6 +7321,12 @@ var LEGAL_LABEL={green:'Legal overnight',amber:'Conditions \u2014 verify',red:'B
 var LEGAL_CLS={green:'safe',amber:'medium',red:'basic'};
 
 function campEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function campGoogleLabel(f){
+  if(!f || f.google_rating==null) return '';
+  var reviews=f.google_reviews==null?'':' ('+Number(f.google_reviews).toLocaleString('en-US')+' reviews)';
+  return 'Google '+Number(f.google_rating).toFixed(1)+'★'+reviews;
+}
 
 function campSpotIcon(legal){
   var fill=LEGAL_FILL[legal]||'#64748b';
@@ -7345,7 +7353,7 @@ function campCardHTML(f){
     meta+=' \u00B7 '+campEsc(net)+(f.kw?' \u00B7 '+campEsc(f.kw)+' kW':'')+(f.price?' \u00B7 '+campEsc(f.price):'');
     badge='<span class="place-tier charge">\u26A1 EV charger</span>';
   }
-  var details=[['Address',f.address],['Drive',f.distance],['Price',f.price],['Winter',f.winter],['View',f.scenic],['Safety',f.safety],['Amenities',f.amenities],['Before booking',f.verify]];
+  var details=[['Google',campGoogleLabel(f)],['Address',f.address],['Drive',f.distance],['Price',f.price],['Winter',f.winter],['View',f.scenic],['Safety',f.safety],['Amenities',f.amenities],['Before booking',f.verify]];
   details.forEach(function(row){if(row[1])extra+='<div class="camp-detail"><b>'+row[0]+':</b> '+campEsc(row[1])+'</div>';});
   if(f.approx) extra+='<div class="camp-conf">Pin approximate \u2014 use the car\u2019s nav for the exact spot.</div>';
   if(f.confidence && f.type==='overnight' && f.legal!=='red'){
@@ -7353,11 +7361,13 @@ function campCardHTML(f){
     if(cl) extra+='<div class="camp-conf">Confidence: '+campEsc(cl)+'.</div>';
   }
   var links='';
+  if(f.google_maps)links+='<a href="'+campEsc(f.google_maps)+'" target="_blank" rel="noopener">Google Maps ↗</a>';
   if(f.booking)links+='<a href="'+campEsc(f.booking)+'" target="_blank" rel="noopener">Book / reserve \u2197</a>';
   if(f.source)links+='<a href="'+campEsc(f.source)+'" target="_blank" rel="noopener">Source \u2197</a>';
   var src=links?'<div class="camp-links">'+links+'</div>':'';
+  var photo=f.review_photo?'<img class="camp-photo" src="'+campEsc(f.review_photo)+'" alt="'+campEsc(f.review_photo_alt||('Visitor-review photo of '+(f.name||'this place')))+'" loading="lazy"><div class="camp-photo-cap">Visitor-review photo</div>':'';
   return '<div class="place-popup camp-popup"><div class="place-title">'+campEsc(f.name)+'</div>'
-    +'<div class="place-meta">'+meta+'</div>'+badge
+    +'<div class="place-meta">'+meta+'</div>'+badge+photo
     +'<div class="place-note" style="margin-top:6px">'+note+'</div>'+extra+src+'</div>';
 }
 
@@ -7375,7 +7385,7 @@ function buildCampPanel(stops,features){
   var picks='', lastStop='';
   curated.forEach(function(f){
     if(f.stop!==lastStop){picks+='<div class="camp-stop">'+campEsc(f.stop)+'</div>';lastStop=f.stop;}
-    var sub=[f.price,f.distance,f.scenic].filter(Boolean).join(' \u00B7 ');
+    var sub=[campGoogleLabel(f),f.price,f.distance,f.scenic].filter(Boolean).join(' \u00B7 ');
     picks+='<button class="camp-pick" data-camp-id="'+campEsc(f.id)+'"><i class="dot" style="background:'+(LEGAL_FILL[f.legal]||'#64748b')+'"></i><span><b>'+campEsc(f.name)+'</b>'+(sub?'<span>'+campEsc(sub)+'</span>':'')+'</span></button>';
   });
   campPanel.innerHTML=
