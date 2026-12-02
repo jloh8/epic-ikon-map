@@ -7267,8 +7267,8 @@ document.addEventListener('keydown',function(e){
 
 </script>
 <style>
-/* ── CAMP MODE (Model Y stealth camping layer) ── */
-#camp-panel{position:absolute;right:12px;bottom:12px;z-index:1200;width:288px;max-width:calc(100vw - 24px);max-height:52vh;overflow-y:auto;background:rgba(13,20,32,.94);border:1px solid var(--border);border-radius:14px;padding:12px 14px;backdrop-filter:blur(10px);box-shadow:var(--shadow-md);display:none;font-family:'DM Sans',sans-serif}
+/* ── CAMP MODE (Model Y safe/scenic overnight layer) ── */
+#camp-panel{position:absolute;right:12px;bottom:12px;z-index:1200;width:288px;max-width:calc(100vw - 24px);max-height:68vh;overflow-y:auto;background:rgba(13,20,32,.94);border:1px solid var(--border);border-radius:14px;padding:12px 14px;backdrop-filter:blur(10px);box-shadow:var(--shadow-md);display:none;font-family:'DM Sans',sans-serif}
 #camp-panel.open{display:block}
 .camp-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .camp-hdr b{font-family:'Syne',sans-serif;font-size:13px;color:var(--snow)}
@@ -7288,11 +7288,23 @@ document.addEventListener('keydown',function(e){
 .camp-src{font-size:10px;margin-top:6px}
 .camp-src a{color:var(--ice3)}
 .camp-conf{font-size:9.5px;color:var(--text4);font-family:'DM Mono',monospace;margin-top:6px}
+.camp-intro{font-size:11px;color:var(--text2);line-height:1.45;margin:2px 0 4px}
+.camp-stop{font-size:10px;color:var(--ice);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;margin:9px 0 4px}
+.camp-pick{display:flex;align-items:flex-start;gap:7px;width:100%;text-align:left;background:rgba(255,255,255,.035);border:1px solid var(--border2);border-radius:9px;color:var(--text);padding:8px 9px;margin:0 0 5px;cursor:pointer;font-family:'DM Sans',sans-serif;touch-action:manipulation}
+.camp-pick:active{background:rgba(255,255,255,.08)}
+.camp-pick .dot{width:10px;height:10px;border-radius:3px;flex:none;margin-top:3px}
+.camp-pick b{display:block;font-size:11.5px;line-height:1.25;color:var(--snow)}
+.camp-pick span{display:block;font-size:10px;line-height:1.35;color:var(--text3);margin-top:2px}
+.camp-detail{font-size:11px;color:var(--text2);line-height:1.45;margin-top:5px}
+.camp-detail b{color:var(--snow);font-weight:600}
+.camp-links{display:flex;gap:12px;flex-wrap:wrap;margin-top:7px;font-size:10.5px}
+.camp-links a{color:var(--ice3);font-weight:600}
+.camp-popup{width:min(300px,calc(100vw - 64px));max-height:58vh;overflow-y:auto;padding-right:2px}
 @media (max-width:640px){#camp-panel{right:8px;left:8px;width:auto;bottom:8px}}
 </style>
 <script>
 /* ════════════════════════════════════════════════════════════════════════
-   CAMP MODE — Model Y stealth camping layer (Phase 1 camp data layer)
+   CAMP MODE — Model Y safe/scenic overnight layer
    Toggle in the tool rail shows hand-curated overnight spots (green/amber/red
    by legality for a passenger car) + EV chargers, with per-stop January-low
    chips from baked-in static averages (live Open-Meteo comes in Phase 2).
@@ -7300,7 +7312,7 @@ document.addEventListener('keydown',function(e){
    ════════════════════════════════════════════════════════════════════════ */
 (function(){
 'use strict';
-var campOn=false, campData=null, campMarkers=[], campPanel=null;
+var campOn=false, campData=null, campMarkers=[], campMarkersById={}, campPanel=null;
 
 var LEGAL_FILL={green:'#22c55e',amber:'#f59e0b',red:'#ef4444'};
 var LEGAL_LABEL={green:'Legal overnight',amber:'Conditions \u2014 verify',red:'Banned for cars'};
@@ -7333,18 +7345,23 @@ function campCardHTML(f){
     meta+=' \u00B7 '+campEsc(net)+(f.kw?' \u00B7 '+campEsc(f.kw)+' kW':'')+(f.price?' \u00B7 '+campEsc(f.price):'');
     badge='<span class="place-tier charge">\u26A1 EV charger</span>';
   }
+  var details=[['Address',f.address],['Drive',f.distance],['Price',f.price],['Winter',f.winter],['View',f.scenic],['Safety',f.safety],['Amenities',f.amenities],['Before booking',f.verify]];
+  details.forEach(function(row){if(row[1])extra+='<div class="camp-detail"><b>'+row[0]+':</b> '+campEsc(row[1])+'</div>';});
   if(f.approx) extra+='<div class="camp-conf">Pin approximate \u2014 use the car\u2019s nav for the exact spot.</div>';
   if(f.confidence && f.type==='overnight' && f.legal!=='red'){
     var cl={high:'Verified against official source',medium:'Single strong source',low:'One report \u2014 a lead, not a fact'}[f.confidence];
     if(cl) extra+='<div class="camp-conf">Confidence: '+campEsc(cl)+'.</div>';
   }
-  var src=f.source?'<div class="camp-src"><a href="'+campEsc(f.source)+'" target="_blank" rel="noopener">Source \u2197</a></div>':'';
-  return '<div class="place-popup"><div class="place-title">'+campEsc(f.name)+'</div>'
+  var links='';
+  if(f.booking)links+='<a href="'+campEsc(f.booking)+'" target="_blank" rel="noopener">Book / reserve \u2197</a>';
+  if(f.source)links+='<a href="'+campEsc(f.source)+'" target="_blank" rel="noopener">Source \u2197</a>';
+  var src=links?'<div class="camp-links">'+links+'</div>':'';
+  return '<div class="place-popup camp-popup"><div class="place-title">'+campEsc(f.name)+'</div>'
     +'<div class="place-meta">'+meta+'</div>'+badge
     +'<div class="place-note" style="margin-top:6px">'+note+'</div>'+extra+src+'</div>';
 }
 
-function buildCampPanel(stops){
+function buildCampPanel(stops,features){
   if(campPanel){campPanel.classList.add('open');return;}
   campPanel=document.createElement('div');
   campPanel.id='camp-panel';
@@ -7354,8 +7371,17 @@ function buildCampPanel(stops){
       : '<b>'+campEsc(s.jan_low_c)+'\u00B0C / '+campEsc(s.jan_low_f)+'\u00B0F</b><span class="sub">Jan avg low</span>';
     return '<div class="camp-chip">'+campEsc(s.stop)+t+'</div>';
   }).join('');
+  var curated=(features||[]).filter(function(f){return f.curated;});
+  var picks='', lastStop='';
+  curated.forEach(function(f){
+    if(f.stop!==lastStop){picks+='<div class="camp-stop">'+campEsc(f.stop)+'</div>';lastStop=f.stop;}
+    var sub=[f.price,f.distance,f.scenic].filter(Boolean).join(' \u00B7 ');
+    picks+='<button class="camp-pick" data-camp-id="'+campEsc(f.id)+'"><i class="dot" style="background:'+(LEGAL_FILL[f.legal]||'#64748b')+'"></i><span><b>'+campEsc(f.name)+'</b>'+(sub?'<span>'+campEsc(sub)+'</span>':'')+'</span></button>';
+  });
   campPanel.innerHTML=
     '<div class="camp-hdr"><b>\u{1F3D5}\uFE0F Camp Mode \u2014 Model Y</b><button id="camp-close" aria-label="Close camp panel">\u00D7</button></div>'
+    +'<div class="camp-intro">Safe, scenic paid + unpaid overnight picks. <b>Green</b> = car sleeping supported; <b>amber</b> = confirm with the campground before booking.</div>'
+    +(picks?'<div class="camp-sec">Curated overnight picks</div>'+picks:'')
     +'<div class="camp-sec">Overnight legality (passenger car)</div>'
     +'<div class="camp-legend">'
     +'<span class="camp-lg"><span class="camp-dot" style="background:#22c55e"></span>Legal</span>'
@@ -7374,6 +7400,15 @@ function buildCampPanel(stops){
     +'<div class="camp-warn">\u26A0\uFE0F Rawlins WY \u2192 Steamboat is ~130 mi with no Tesla fast charger. Leave Rawlins near 100% in winter.</div>';
   document.body.appendChild(campPanel);
   document.getElementById('camp-close').addEventListener('click',function(){campPanel.classList.remove('open');});
+  campPanel.querySelectorAll('[data-camp-id]').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      var f=(campData.features||[]).find(function(x){return x.id===btn.getAttribute('data-camp-id');});
+      var m=f&&campMarkersById[f.id];
+      if(!f||!m)return;
+      map.flyTo([f.lat,f.lng],Math.max(map.getZoom(),11),{duration:.7});
+      setTimeout(function(){m.openPopup();},750);
+    });
+  });
   campPanel.classList.add('open');
 }
 
@@ -7382,14 +7417,14 @@ function showCampLayer(){
   d.features.forEach(function(f){
     if(f.lat==null||f.lng==null)return;
     var icon=f.type==='charger'?campChargeIcon():campSpotIcon(f.legal);
-    var m=L.marker([f.lat,f.lng],{icon:icon}).bindPopup(campCardHTML(f),{maxWidth:280});
-    m.addTo(map); campMarkers.push(m);
+    var m=L.marker([f.lat,f.lng],{icon:icon}).bindPopup(campCardHTML(f),{maxWidth:320});
+    m.addTo(map); campMarkers.push(m); if(f.id)campMarkersById[f.id]=m;
   });
-  buildCampPanel(d.stops||[]);
+  buildCampPanel(d.stops||[],d.features||[]);
 }
 function hideCampLayer(){
   campMarkers.forEach(function(m){map.removeLayer(m);});
-  campMarkers=[];
+  campMarkers=[]; campMarkersById={};
   if(campPanel)campPanel.classList.remove('open');
 }
 
