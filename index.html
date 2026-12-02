@@ -7365,7 +7365,8 @@ function campCardHTML(f){
   if(f.booking)links+='<a href="'+campEsc(f.booking)+'" target="_blank" rel="noopener">Book / reserve \u2197</a>';
   if(f.source)links+='<a href="'+campEsc(f.source)+'" target="_blank" rel="noopener">Source \u2197</a>';
   var src=links?'<div class="camp-links">'+links+'</div>':'';
-  var photo=f.review_photo?'<img class="camp-photo" src="'+campEsc(f.review_photo)+'" alt="'+campEsc(f.review_photo_alt||('Visitor-review photo of '+(f.name||'this place')))+'" loading="lazy"><div class="camp-photo-cap">Visitor-review photo</div>':'';
+  var photoCap=f.google_photo_caption||(f.google_photo_type==='place'?'Google place photo':'Visitor-review photo');
+  var photo=f.review_photo?'<img class="camp-photo" src="'+campEsc(f.review_photo)+'" alt="'+campEsc(f.review_photo_alt||('Google photo of '+(f.name||'this place')))+'" loading="lazy"><div class="camp-photo-cap">'+campEsc(photoCap)+'</div>':'';
   return '<div class="place-popup camp-popup"><div class="place-title">'+campEsc(f.name)+'</div>'
     +'<div class="place-meta">'+meta+'</div>'+badge+photo
     +'<div class="place-note" style="margin-top:6px">'+note+'</div>'+extra+src+'</div>';
@@ -7390,7 +7391,7 @@ function buildCampPanel(stops,features){
   });
   campPanel.innerHTML=
     '<div class="camp-hdr"><b>\u{1F3D5}\uFE0F Camp Mode \u2014 Model Y</b><button id="camp-close" aria-label="Close camp panel">\u00D7</button></div>'
-    +'<div class="camp-intro">Safe, scenic paid + unpaid overnight picks. <b>Green</b> = car sleeping supported; <b>amber</b> = confirm with the campground before booking.</div>'
+    +'<div class="camp-intro">Safe, scenic paid + unpaid overnight picks, including explicit Model Y spots within a 200-mile buffer of Ikon anchors. Every pick has a Google Maps link and photo. <b>Green</b> = car sleeping supported; <b>amber</b> = confirm with the campground before booking.</div>'
     +(picks?'<div class="camp-sec">Curated overnight picks</div>'+picks:'')
     +'<div class="camp-sec">Overnight legality (passenger car)</div>'
     +'<div class="camp-legend">'
