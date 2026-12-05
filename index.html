@@ -7378,7 +7378,7 @@ function buildCampPanel(stops,features){
   campPanel.id='camp-panel';
   var chips=stops.map(function(s){
     var t=s.jan_low_f==null
-      ? '<b>mild</b><span class="sub">mildest stop</span>'
+      ? '<b>—</b><span class="sub">Jan low n/a</span>'
       : '<b>'+campEsc(s.jan_low_c)+'\u00B0C / '+campEsc(s.jan_low_f)+'\u00B0F</b><span class="sub">Jan avg low</span>';
     return '<div class="camp-chip">'+campEsc(s.stop)+t+'</div>';
   }).join('');
@@ -7391,7 +7391,7 @@ function buildCampPanel(stops,features){
   });
   campPanel.innerHTML=
     '<div class="camp-hdr"><b>\u{1F3D5}\uFE0F Camp Mode \u2014 Model Y</b><button id="camp-close" aria-label="Close camp panel">\u00D7</button></div>'
-    +'<div class="camp-intro">Safe, scenic paid + unpaid overnight picks, including explicit Model Y spots within a 200-mile buffer of Ikon anchors. Every pick has a Google Maps link and photo. <b>Green</b> = car sleeping supported; <b>amber</b> = confirm with the campground before booking.</div>'
+    +'<div class="camp-intro">Free dispersed winter camping only — BLM and Forest Service land within 200 miles of West Coast Ikon resorts. Free, no reservations, no amenities unless stated. Every pick has a Google Maps link and photo. <b>Green</b> = winter usability verified; <b>amber</b> = check the flagged condition first. Dry spells only — never drive in during or just after snow or rain.</div>'
     +(picks?'<div class="camp-sec">Curated overnight picks</div>'+picks:'')
     +'<div class="camp-sec">Overnight legality (passenger car)</div>'
     +'<div class="camp-legend">'
